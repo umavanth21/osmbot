@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OSMBot ROI Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #13162a;
+    --border: #1e2340;
+    --accent: #5b6af5;
+    --accent2: #00e5b3;
+    --muted: #3a3f6b;
+    --text: #e8eaf6;
+    --subtext: #7a80b4;
+    --danger: #ff6b6b;
+    --warn: #ffd166;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 20px;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(91,106,245,0.15) 0%, transparent 70%);
+    top: -100px; left: -100px;
+    pointer-events: none; z-index: 0;
+    animation: floatOrb 8s ease-in-out infinite alternate;
+  }
+  .glow-orb2 {
+    position: fixed;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,229,179,0.1) 0%, transparent 70%);
+    bottom: -80px; right: -80px;
+    pointer-events: none; z-index: 0;
+    animation: floatOrb2 10s ease-in-out infinite alternate;
+  }
+
+  @keyframes floatOrb {
+    from { transform: translate(0,0); }
+    to   { transform: translate(60px,80px); }
+  }
+  @keyframes floatOrb2 {
+    from { transform: translate(0,0); }
+    to   { transform: translate(-40px,-60px); }
+  }
+
+  .wrapper { position: relative; z-index: 1; width: 100%; max-width: 960px; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .logo-area { display: flex; flex-direction: column; }
+  .logo-tag {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .live-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--subtext);
+  }
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,229,179,0.4); }
+    50%       { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0,229,179,0); }
+  }
+
+  /* Config Panel */
+  .config-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .config-panel h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    color: var(--subtext);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 11px; color: var(--subtext); letter-spacing: 1px; text-transform: uppercase; }
+  input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--muted); }
+
+  .btn-row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+
+  button {
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #6b7bff; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--subtext);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .kpi-card:hover { border-color: var(--accent); box-shadow: 0 0 30px rgba(91,106,245,0.1); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.accent::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .kpi-card.teal::before   { background: var(--accent2); }
+  .kpi-card.warn::before   { background: var(--warn); }
+  .kpi-card.danger::before { background: var(--danger); }
+
+  .kpi-icon { font-size: 22px; }
+  .kpi-label { font-size: 11px; color: var(--subtext); letter-spacing: 1.5px; text-transform: uppercase; }
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+
+  /* Number animation */
+  @keyframes countUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .kpi-value.animate { animation: countUp 0.6s ease both; }
+
+  /* Main count card */
+  .main-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  .main-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at top left, rgba(91,106,245,0.06), transparent 60%);
+    pointer-events: none;
+  }
+  .main-count-label {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .main-count-value {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(60px, 10vw, 100px);
+    font-weight: 800;
+    letter-spacing: -4px;
+    background: linear-gradient(135deg, #fff 40%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+  .main-count-sub {
+    font-size: 13px;
+    color: var(--subtext);
+    margin-top: 6px;
+  }
+
+  /* Sparkline area */
+  .chart-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .chart-area h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    margin-bottom: 20px;
+    color: var(--subtext);
+    letter-spacing: 1px;
+  }
+  canvas { width: 100%; }
+
+  /* Status / Log */
+  .log-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    font-size: 12px;
+    color: var(--subtext);
+    animation: fadeUp 0.7s ease both;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .log-area::-webkit-scrollbar { width: 4px; }
+  .log-area::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 4px; }
+  .log-line { padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .log-line:last-child { border-bottom: none; }
+  .log-ok   { color: var(--accent2); }
+  .log-err  { color: var(--danger); }
+  .log-info { color: var(--accent); }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--border) 25%, var(--muted) 50%, var(--border) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 6px;
+    height: 40px; width: 80px;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .error-banner {
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.3);
+    border-radius: 10px;
+    padding: 14px 20px;
+    color: var(--danger);
+    font-size: 13px;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 40px;
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 480px) {
+    .main-card { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow-orb"></div>
+<div class="glow-orb2"></div>
+
+<div class="wrapper">
+
+  <header>
+    <div class="logo-area">
+      <span class="logo-tag">OSMBot</span>
+      <h1>ROI Dashboard</h1>
+    </div>
+    <div class="live-pill">
+      <div class="live-dot"></div>
+      <span id="lastUpdated">Not loaded yet</span>
+    </div>
+  </header>
+
+  <!-- Config -->
+  <div class="config-panel">
+    <h2>⚙ SMAX Connection</h2>
+    <div class="config-grid">
+      <div class="field">
+        <label>Hostname</label>
+        <input id="hostname" placeholder="smax.example.com" />
+      </div>
+      <div class="field">
+        <label>Tenant ID</label>
+        <input id="tenantId" placeholder="123456789" />
+      </div>
+      <div class="field">
+        <label>Login (Email / UPN)</label>
+        <input id="login" placeholder="user@company.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input id="password" type="password" placeholder="••••••••" />
+      </div>
+      <div class="field">
+        <label>Refresh (seconds)</label>
+        <input id="interval" type="number" value="30" min="10" />
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="startDashboard()">▶ Connect &amp; Load</button>
+      <button class="btn-ghost" onclick="stopDashboard()">⏹ Stop Auto-Refresh</button>
+    </div>
+  </div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <!-- Main count -->
+  <div class="main-card">
+    <div>
+      <div class="main-count-label">Total Interactions Logged</div>
+      <div class="main-count-value" id="mainCount">—</div>
+      <div class="main-count-sub">Records in <code>Interaction_c</code> entity</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;align-items:flex-end;">
+      <div style="font-size:11px;color:var(--subtext);text-align:right;">Deflection Rate</div>
+      <div style="font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--accent2)" id="deflectionRate">—</div>
+      <div style="font-size:11px;color:var(--muted)">vs tickets raised</div>
+    </div>
+  </div>
+
+  <!-- KPI row -->
+  <div class="kpi-grid">
+    <div class="kpi-card accent">
+      <div class="kpi-icon">🎫</div>
+      <div class="kpi-label">Tickets Raised</div>
+      <div class="kpi-value" id="kpiTickets">—</div>
+      <div class="kpi-sub">Human Agent Interaction</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-icon">✅</div>
+      <div class="kpi-label">Ticketless Resolutions</div>
+      <div class="kpi-value" id="kpiTicketless">—</div>
+      <div class="kpi-sub">AI resolved without ticket</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-icon">📚</div>
+      <div class="kpi-label">KB Article Votes</div>
+      <div class="kpi-value" id="kpiKB">—</div>
+      <div class="kpi-sub">Helpful feedback</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-icon">🚨</div>
+      <div class="kpi-label">Critical Issues</div>
+      <div class="kpi-value" id="kpiCritical">—</div>
+      <div class="kpi-sub">Severe Disruption tickets</div>
+    </div>
+  </div>
+
+  <!-- Mini chart (history) -->
+  <div class="chart-area">
+    <h2>📈 Interaction Count — Refresh History</h2>
+    <canvas id="sparkCanvas" height="80"></canvas>
+  </div>
+
+  <!-- Log -->
+  <div class="log-area" id="logArea">
+    <div class="log-line log-info">[system] Configure connection above and click Connect.</div>
+  </div>
+
+  <footer>OSMBot Dashboard · Data sourced from SMAX EMS API · Auto-refresh enabled</footer>
+</div>
+
+<script>
+  // const cred = {
+  //   SMAX_HOSTNAME: "us7-smax.saas.microfocus.com",
+  //   SMAX_TENANT_ID: "172635502",
+  //   SMAX_LOGIN: "SMAdmin@opentext.com",
+  //   SMAX_PASSWORD: "Admin_12345"
+  // };
+
+
+  let timer = null;
+  let history = [];
+  const MAX_HISTORY = 20;
+
+  // function cfg() {
+  //   return {
+  //     hostname: cred.SMAX_HOSTNAME,
+  //     tenantId: cred.SMAX_TENANT_ID,
+  //     login:    cred.SMAX_LOGIN,
+  //     password: cred.SMAX_PASSWORD,
+  //     interval:  30
+  //   };
+  // }
+
+  function log(msg, type='info') {
+    const area = document.getElementById('logArea');
+    const ts = new Date().toLocaleTimeString();
+    area.innerHTML = `<div class="log-line log-${type}">[${ts}] ${msg}</div>` + area.innerHTML;
+    if (area.children.length > 50) area.removeChild(area.lastChild);
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorBanner');
+    el.style.display = msg ? 'block' : 'none';
+    el.textContent = msg;
+  }
+
+  // async function smaxToken(c) {
+  //   const url = `https://${c.hostname}/auth/authentication-endpoint/authenticate/token?TENANTID=${c.tenantId}`;
+  //   const r = await fetch(url, {
+  //     method: 'POST',
+  //     headers: { 'Content-Type': 'application/json' },
+  //     body: JSON.stringify({ Login: c.login, Password: c.password })
+  //   });
+  //   if (!r.ok) throw new Error(`Auth failed: ${r.status}`);
+  //   return r.text();
+  // }
+
+  // async function fetchCount(c, token, entity, filter='') {
+  //   const base = `https://${c.hostname}/rest/${c.tenantId}/ems`;
+  //   let url = `${base}/${entity}?layout=Id&size=1`;
+  //   if (filter) url += `&filter=${encodeURIComponent(filter)}`;
+  //   const r = await fetch(url, { headers: { 'Cookie': `SMAX_AUTH_TOKEN=${token}` } });
+  //   if (!r.ok) return null;
+  //   const d = await r.json();
+  //   return d?.meta?.total_count ?? 0;
+  // }
+
+  function animateNumber(el, target) {
+    const start = parseInt(el.textContent.replace(/\D/g,'')) || 0;
+    const duration = 800;
+    const startTime = performance.now();
+    function step(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(start + (target - start) * eased).toLocaleString();
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+    el.classList.remove('animate');
+    void el.offsetWidth;
+    el.classList.add('animate');
+  }
+
+  function drawSparkline() {
+    const canvas = document.getElementById('sparkCanvas');
+    const ctx = canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.parentElement.clientWidth - 48;
+    const H = 80;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.scale(dpr, dpr);
+
+    if (history.length < 2) {
+      ctx.fillStyle = '#3a3f6b';
+      ctx.font = '12px DM Mono';
+      ctx.fillText('Waiting for more data points...', 12, 40);
+      return;
+    }
+
+    const min = Math.min(...history);
+    const max = Math.max(...history);
+    const range = max - min || 1;
+    const pad = 12;
+
+    const pts = history.map((v, i) => ({
+      x: pad + (i / (history.length - 1)) * (W - pad * 2),
+      y: (H - pad) - ((v - min) / range) * (H - pad * 2)
+    }));
+
+    // Fill
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(91,106,245,0.3)');
+    grad.addColorStop(1, 'rgba(91,106,245,0)');
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, H);
+    pts.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(pts[pts.length-1].x, H);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Line
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = '#5b6af5';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // Dots
+    pts.forEach((p, i) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, i === pts.length - 1 ? 5 : 3, 0, Math.PI * 2);
+      ctx.fillStyle = i === pts.length - 1 ? '#00e5b3' : '#5b6af5';
+      ctx.fill();
+    });
+  }
+
+  /*
+  async function fetchAll() {
+    const c = cfg();
+    if (!c.hostname || !c.tenantId || !c.login || !c.password) {
+      showError('Please fill in all connection fields before connecting.');
+      return;
+    }
+    showError('');
+    log('Authenticating with SMAX...');
+
+    let token;
+    try {
+      token = await smaxToken(c);
+      log('Authenticated successfully.', 'ok');
+    } catch(e) {
+      showError(`Authentication failed: ${e.message}. Check credentials and CORS proxy if needed.`);
+      log(`Auth error: ${e.message}`, 'err');
+      return;
+    }
+
+    try {
+      const [total, tickets, ticketless] = await Promise.all([
+        fetchCount(c, token, 'Interaction_c'),
+        fetchCount(c, token, 'Interaction_c', "Feedback_c = 'Human Agent Interaction'"),
+        fetchCount(c, token, 'Interaction_c', "Feedback_c = 'Ticketless'"),
+      ]);
+
+      const critical = await fetchCount(c, token, 'Request', "Urgency = 'SevereDisruption'");
+
+      // Update main count
+      const mainEl = document.getElementById('mainCount');
+      animateNumber(mainEl, total);
+
+      // Deflection rate
+      const defl = total > 0 ? Math.round((ticketless / total) * 100) : 0;
+      document.getElementById('deflectionRate').textContent = defl + '%';
+
+      // KPIs
+      animateNumber(document.getElementById('kpiTickets'), tickets ?? 0);
+      animateNumber(document.getElementById('kpiTicketless'), ticketless ?? 0);
+      animateNumber(document.getElementById('kpiKB'), (total ?? 0) - (tickets ?? 0) - (ticketless ?? 0));
+      animateNumber(document.getElementById('kpiCritical'), critical ?? 0);
+
+      // History
+      history.push(total);
+      if (history.length > MAX_HISTORY) history.shift();
+      drawSparkline();
+
+      const now = new Date().toLocaleTimeString();
+      document.getElementById('lastUpdated').textContent = `Updated ${now}`;
+      log(`Fetched — Total: ${total}, Tickets: ${tickets}, Ticketless: ${ticketless}, Critical: ${critical}`, 'ok');
+    } catch(e) {
+      log(`Data fetch error: ${e.message}`, 'err');
+      showError(`Could not fetch data: ${e.message}`);
+    }
+  }
+*/
+
+
+async function fetchAll() {
+  showError('');
+
+  log('Fetching dashboard data from backend...');
+
+  try {
+    const response = await fetch('http://localhost:3000/api/dashboard');
+
+    if (!response.ok) {
+      throw new Error(`Backend error: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.error || 'Unknown error');
+    }
+
+    const {
+      total,
+      tickets,
+      ticketless,
+      kbVotes,
+      critical,
+      deflectionRate
+    } = result.data;
+
+    // Main count
+    animateNumber(
+      document.getElementById('mainCount'),
+      total
+    );
+
+    // Deflection
+    document.getElementById('deflectionRate')
+      .textContent = deflectionRate + '%';
+
+    // KPIs
+    animateNumber(
+      document.getElementById('kpiTickets'),
+      tickets
+    );
+
+    animateNumber(
+      document.getElementById('kpiTicketless'),
+      ticketless
+    );
+
+    animateNumber(
+      document.getElementById('kpiKB'),
+      kbVotes
+    );
+
+    animateNumber(
+      document.getElementById('kpiCritical'),
+      critical
+    );
+
+    // History
+    history.push(total);
+
+    if (history.length > MAX_HISTORY) {
+      history.shift();
+    }
+
+    drawSparkline();
+
+    const now = new Date().toLocaleTimeString();
+
+    document.getElementById('lastUpdated')
+      .textContent = `Updated ${now}`;
+
+    log(
+      `Fetched — Total: ${total}, Tickets: ${tickets}, Ticketless: ${ticketless}`,
+      'ok'
+    );
+
+  } catch (e) {
+    log(`Fetch error: ${e.message}`, 'err');
+    showError(e.message);
+  }
+}
+
+
+  function startDashboard() {
+    stopDashboard();
+    fetchAll();
+    const secs = parseInt(document.getElementById('interval').value) || 30;
+    timer = setInterval(fetchAll, secs * 1000);
+    log(`Auto-refresh set to every ${secs}s.`, 'info');
+  }
+
+  function stopDashboard() {
+    if (timer) { clearInterval(timer); timer = null; log('Auto-refresh stopped.', 'info'); }
+  }
+
+  window.addEventListener('resize', drawSparkline);
+</script>
+</body>
+</html>
